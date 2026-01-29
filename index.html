@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>ScrumBox Interactive Quiz</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        #quiz-container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 600px; text-align: center; }
+        .prof-box { background: #e8f4fd; border: 2px solid #3498db; border-radius: 10px; padding: 15px; margin-bottom: 20px; min-height: 100px; position: relative; }
+        .avatar { width: 80px; height: 80px; background: #3498db; border-radius: 50%; display: inline-block; margin-bottom: 10px; } /* Remplacez par une image */
+        .btn { background: #3498db; color: white; border: none; padding: 12px 25px; border-radius: 5px; cursor: pointer; margin: 5px; transition: 0.3s; }
+        .btn:hover { background: #2980b9; }
+        .btn-help { background: #f1c40f; color: #2c3e50; }
+        .hidden { display: none; }
+        .incorrect { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <h1>Atelier ScrumBox [cite: 1, 12]</h1>
+    
+    <div id="game-zone">
+        <div class="prof-box">
+            <div class="avatar">👨‍🏫</div>
+            <p id="prof-speech">Bonjour ! Prêt à identifier les concepts de base de Scrum ? [cite: 3, 8]</p>
+        </div>
+
+        <div id="stats">
+            Aides restantes : <span id="help-count">3</span> | Score : <span id="score">0</span>
+        </div>
+
+        <hr>
+
+        <div id="question-area">
+            <h3 id="question-text"></h3>
+            <div id="options"></div>
+            <br>
+            <button class="btn btn-help" id="help-btn" onclick="useHelp()">Besoin d'aide ?</button>
+        </div>
+    </div>
+
+    <div id="result-zone" class="hidden">
+        <h2>Quiz Terminé !</h2>
+        <p>Votre note finale : <span id="final-score"></span>/10</p>
+        <button class="btn" onclick="generatePDF()">Télécharger mon rapport d'erreurs (PDF)</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Qui gère le Product Backlog ?", a: "Product Owner", help: "C'est la personne qui a la vision du produit.", expl: "Le Product Owner est responsable du Product Backlog. " },
+        { q: "Quel outil suit l'avancement restant ?", a: "Burndown chart", help: "C'est un graphique qui 'brûle' le travail.", expl: "Le Burndown chart montre l'évolution du travail restant. " },
+        { q: "Qui élimine les obstacles pour l'équipe ?", a: "Scrum Master", help: "C'est le coach de la méthode.", expl: "Le Scrum Master est le garant de la méthode Scrum. " },
+        // Ajoutez les autres questions ici sur le même modèle
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let helps = 3;
+    let errors = [];
+
+    function loadQuestion() {
+        if(currentQ >= questions.length) {
+            showResults();
+            return;
+        }
+        document.getElementById('question-text').innerText = questions[currentQ].q;
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        // Simples choix pour l'exemple
+        const choices = [questions[currentQ].a, "Une autre option", "Mauvaise réponse"];
+        choices.sort(() => Math.random() - 0.5);
+
+        choices.forEach(choice => {
+            const b = document.createElement('button');
+            b.className = 'btn';
+            b.innerText = choice;
+            b.onclick = () => checkAnswer(choice);
+            optionsDiv.appendChild(b);
+        });
+    }
+
+    function checkAnswer(choice) {
+        const correct = questions[currentQ].a;
+        const speech = document.getElementById('prof-speech');
+        
+        if(choice === correct) {
+            score++;
+            speech.innerText = "Excellent ! " + questions[currentQ].expl;
+        } else {
+            errors.push({q: questions[currentQ].q, correct: correct, expl: questions[currentQ].expl});
+            speech.innerText = "Pas tout à fait... Mais reste motivé ! " + questions[currentQ].expl;
+        }
+
+        document.getElementById('score').innerText = score;
+        currentQ++;
+        setTimeout(loadQuestion, 3000); // Laisse le temps de lire l'explication
+    }
+
+    function useHelp() {
+        if(helps > 0) {
+            helps--;
+            document.getElementById('help-count').innerText = helps;
+            document.getElementById('prof-speech').innerText = "Indice : " + questions[currentQ].help;
+            if(helps === 0) document.getElementById('help-btn').disabled = true;
+        }
+    }
+
+    function showResults() {
+        document.getElementById('game-zone').classList.add('hidden');
+        document.getElementById('result-zone').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.text("Rapport d'apprentissage ScrumBox [cite: 12]", 10, 10);
+        let y = 30;
+        
+        errors.forEach((err, i) => {
+            doc.text(`${i+1}. ${err.q}`, 10, y);
+            doc.setTextColor(255, 0, 0);
+            doc.text(`Correction : ${err.correct}`, 10, y+7);
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(10);
+            doc.text(`Explication : ${err.expl}`, 10, y+14);
+            doc.setFontSize(12);
+            y += 25;
+        });
+
+        doc.save("mon_bilan_scrum.pdf");
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
